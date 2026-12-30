@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.3">Jekyll</generator><link href="https://recoma96.github.io/feed.xml" rel="self" type="application/atom+xml" /><link href="https://recoma96.github.io/" rel="alternate" type="text/html" /><updated>2026-12-30T01:51:06+00:00</updated><id>https://recoma96.github.io/feed.xml</id><title type="html">Recoma In DEV</title><entry><title type="html">MIDI에서 Velocity 정보를 CC11에도 복사하는 프로그램 만들기 (2) - 설계와 구현 내용</title><link href="https://recoma96.github.io/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/2026/12/28/micokit-2.html" rel="alternate" type="text/html" title="MIDI에서 Velocity 정보를 CC11에도 복사하는 프로그램 만들기 (2) - 설계와 구현 내용" /><published>2026-12-28T00:00:00+00:00</published><updated>2026-12-28T00:00:00+00:00</updated><id>https://recoma96.github.io/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/2026/12/28/micokit-2</id><content type="html" xml:base="https://recoma96.github.io/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/2026/12/28/micokit-2.html"><![CDATA[<h3 id="tldr">TL;DR</h3>
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="4.3.3">Jekyll</generator><link href="https://recoma96.github.io/feed.xml" rel="self" type="application/atom+xml" /><link href="https://recoma96.github.io/" rel="alternate" type="text/html" /><updated>2026-12-30T17:38:19+00:00</updated><id>https://recoma96.github.io/feed.xml</id><title type="html">Recoma In DEV</title><entry><title type="html">MIDI에서 Velocity 정보를 CC11에도 복사하는 프로그램 만들기 (2) - 설계와 구현 내용</title><link href="https://recoma96.github.io/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/2026/12/28/micokit-2.html" rel="alternate" type="text/html" title="MIDI에서 Velocity 정보를 CC11에도 복사하는 프로그램 만들기 (2) - 설계와 구현 내용" /><published>2026-12-28T00:00:00+00:00</published><updated>2026-12-28T00:00:00+00:00</updated><id>https://recoma96.github.io/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/2026/12/28/micokit-2</id><content type="html" xml:base="https://recoma96.github.io/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/2026/12/28/micokit-2.html"><![CDATA[<h3 id="tldr">TL;DR</h3>
 
 <ul>
   <li>데스크톱 GUI는 PySide6로, 미디 처리는 mido로 만들었다. GUI 구현은 AI에게 맡기고, 핵심인 CC11 복사 알고리즘은 직접 구현했다.</li>
@@ -12,7 +12,7 @@
 <ul>
   <li>뮤즈스코어로 멜로디를 만들고, 그 미디 파일을 작곡 프로그램(DAW)으로 가져와 곡을 완성하는 방식으로 작곡하고 있다.</li>
   <li>두 개 이상의 프로그램을 함께 쓰다 보니, 프로그램과 가상악기마다 미디를 해석하는 방식이 달라 문제가 생겼다.</li>
-  <li>이번 문제는 뮤즈스코어가 내보낸 미디에 셈여림이 velocity로만 들어 있고 CC11이 비어 있어서, CC11로 소리 크기를 정하는 가상악기에서 셈여림이 반영되지 않는 것이었다.</li>
+  <li>이번 문제는 뮤즈스코어가 내보낸 미디에 셈여림 정보가 velocity 등으로 들어 있지만, 정작 일부 가상악기가 소리 크기를 정할 때 쓰는 CC11은 비어 있어서, 그 가상악기에서 셈여림이 반영되지 않는 것이었다.</li>
   <li>이를 손으로 보정하면 트랙 하나당 10분 이상, 오케스트라 편성이면 1시간 이상이 걸렸다.</li>
   <li>그래서 velocity가 바뀌는 지점마다 같은 값을 CC11로 복사해 주는 프로그램을 만들었다.</li>
   <li>그 결과 악기 13개짜리 곡 기준으로 2시간 이상 걸렸을 작업을 약 5분 만에 끝낼 수 있게 되었다.</li>
@@ -208,7 +208,8 @@ note_on channel=0 note=77 velocity=0 time=119
 <p><img src="/assets/img/20261228/1.png" alt="" /></p>
 
 <blockquote>
-  <p>위 악보의 음에는 스타카토가 붙어 있다. 그래서 출력에서도 8분음표 한 칸(240틱) 중 119틱만 소리를 내고, 나머지 121틱은 다음 음까지 비어 있다.</p>
+  <p>그림의 <code class="language-plaintext highlighter-rouge">note=72</code>는 음의 <strong>높이</strong>(노트 번호, 72는 가운데 도보다 한 옥타브 높은 도)이고, <code class="language-plaintext highlighter-rouge">velocity=96</code>은 음의 <strong>세기</strong>다. 둘 다 0~127 사이의 숫자지만 뜻은 전혀 다르다.
+위 악보의 음에는 스타카토가 붙어 있다. 그래서 출력에서도 8분음표 한 칸(240틱) 중 119틱만 소리를 내고, 나머지 121틱은 다음 음까지 비어 있다.</p>
 </blockquote>
 
 <ul>
@@ -367,7 +368,7 @@ abs= 15360  delta=   0  control_change channel=0 control=2 value=96 time=0
 
 <p><strong>3. 화음인지 확인한다.</strong></p>
 
-<p>새 음이 나오면 직전 기준음, 즉 가장 최근에 시작한 화음(또는 단음)의 첫 음과 시작 틱을 비교한다. 차이가 <code class="language-plaintext highlighter-rouge">CHORD_TOLERANCE_TICKS</code>(2틱) 이하이면 같은 화음의 구성음으로 보고 CC11 없이 음만 복사한다. 그래서 화음 하나에는 CC11이 최대 한 번만 들어가고, 그 값은 화음의 첫 음 velocity를 따른다.</p>
+<p>새 음이 나오면 직전 기준음, 즉 가장 최근에 시작한 화음(또는 단음)의 첫 음과 시작 틱을 비교한다. 차이가 <code class="language-plaintext highlighter-rouge">CHORD_TOLERANCE_TICKS</code>(2틱) 이하이면 같은 화음의 구성음으로 보고 CC11 없이 음만 복사한다. <strong>그래서 화음 하나에는 CC11이 최대 한 번만 들어가고, 그 값은 화음의 첫 음 velocity를 따른다.</strong> 여기서 첫 음은 mido로 읽었을 때 리스트에서 가장 앞에 오는 음이다. 평균값 대신 첫 음을 고른 이유는 아래 <a href="#no-answer">정답이 없는 케이스</a>에서 다룬다.</p>
 
 <p><img src="/assets/img/20261228/7.png" alt="" /></p>
 
@@ -474,10 +475,13 @@ abs=1440  delta=1    note_on note=71 velocity=64
 abs=1896  delta=456  note_on note=71 velocity=0
 </code></pre></div></div>
 
+<p>이 중 가장 헷갈리는 부분은 기존 CC11이 지워지고 새 CC11이 들어가는 456~480틱 구간이다. 이 구간만 단계별로 나눠 보면 다음과 같다.</p>
+
+<p><img src="/assets/img/20261228/8.png" alt="" /></p>
+
 <ul>
   <li><strong>abs=0:</strong> 트랙의 첫 음이라 CC11(77)이 추가된다. 앞으로 당길 간격이 없어서 음과 같은 틱에 들어간다.</li>
-  <li><strong>abs=470:</strong> 기존 CC11(value=100)이 사라졌다. 이 메시지가 가지고 있던 간격 14틱은 다음 음으로 넘어가서, 480틱 음의 간격은 10 + 14 = 24틱이 된다. 다만 이 음에는 바로 아래처럼 CC11이 새로 추가되면서 24틱이 다시 CC11 23틱과 음 1틱으로 나뉜다. 그래서 적용 후 출력에는 <code class="language-plaintext highlighter-rouge">delta=24</code>가 보이지 않고, <code class="language-plaintext highlighter-rouge">abs=479</code>의 <code class="language-plaintext highlighter-rouge">delta=23</code>과 <code class="language-plaintext highlighter-rouge">abs=480</code>의 <code class="language-plaintext highlighter-rouge">delta=1</code>로 나타난다.</li>
-  <li><strong>abs=479~480:</strong> velocity가 80에서 96으로 바뀌었으므로 CC11(88)이 추가된다. 24틱 간격을 CC11이 23틱, 음이 1틱으로 나눠 가져서 CC11이 음보다 1틱 앞에 놓인다.</li>
+  <li><strong>abs=470~480:</strong> 기존 CC11(100)을 지우고, velocity가 80에서 96으로 바뀌었으므로 새 CC11(88)을 음보다 1틱 앞에 넣는다. 위 그림처럼 간격의 합은 그대로 24틱이라 음의 위치는 바뀌지 않는다.</li>
   <li><strong>abs=481:</strong> 첫 음보다 1틱 늦게 시작했으므로 같은 화음의 구성음으로 보고 CC11을 넣지 않는다.</li>
   <li><strong>abs=960:</strong> velocity가 직전 기준음과 같은 96이라 CC11을 넣지 않는다.</li>
   <li><strong>abs=1439~1440:</strong> velocity가 96에서 64로 바뀌어 CC11(65)이 1틱 앞에 추가된다.</li>
@@ -651,7 +655,7 @@ abs=1896  delta=456  note_on note=71 velocity=0
 
 <p>범위를 0부터 시작하지 않고 20~110으로 잡은 이유는, 최솟값이 0이면 계산식에서 <code class="language-plaintext highlighter-rouge">cc11_min</code>을 더하지 않는 실수가 있어도 테스트가 통과하기 때문이다.</p>
 
-<h3 id="정답이-없는-케이스-velocity가-서로-다른-화음">정답이 없는 케이스: velocity가 서로 다른 화음</h3>
+<h3 id="no-answer">정답이 없는 케이스: velocity가 서로 다른 화음</h3>
 
 <p>CC11은 채널 전체에 하나의 값만 가질 수 있다. 그래서 화음 안의 음들이 서로 다른 velocity를 가지고 있으면, 그중 하나의 값만 골라 CC11로 써야 한다. 이 경우는 어떤 값을 고르든 틀렸다고 할 수 없어서 정답이 없다.</p>
 
@@ -707,7 +711,7 @@ abs=1896  delta=456  note_on note=71 velocity=0
 
 <ul>
   <li>평소 작곡을 취미로 하고 있다. 악보 프로그램인 뮤즈스코어(Musescore)로 멜로디를 만든 다음, 그 미디(MIDI) 파일을 작곡 프로그램(DAW)으로 가져와 곡을 완성하는 방식으로 작업한다.</li>
-  <li>그런데 프로그램과 가상악기마다 미디를 해석하는 방식이 달라서, 한쪽에서 잘 되던 것이 다른 쪽에서는 안 되는 문제가 생긴다. 이번에는 셈여림 정보가 velocity에만 있고 CC11이 비어 있어서, CC11로 소리 크기를 정하는 가상악기에서 셈여림이 반영되지 않았다.</li>
+  <li>그런데 프로그램과 가상악기마다 미디를 해석하는 방식이 달라서, 한쪽에서 잘 되던 것이 다른 쪽에서는 안 되는 문제가 생긴다. 이번에는 미디 파일에 셈여림 정보가 velocity 등으로 들어 있었지만, 정작 일부 가상악기가 소리 크기를 정할 때 쓰는 CC11은 비어 있었다. 그래서 그 가상악기에서는 셈여림이 반영되지 않았다.</li>
   <li>이를 손으로 맞추려면 트랙 하나당 10분 이상, 오케스트라 편성이면 1시간 이상이 걸렸다. 그래서 셈여림(velocity)이 바뀌는 지점마다 같은 값을 CC11로 복사해 주는 프로그램을 직접 만들었다.</li>
   <li>그 결과, 악기 13개짜리 곡 기준으로 2시간 이상 걸렸을 작업을 약 5분 만에 끝낼 수 있게 되었다.</li>
 </ul>
@@ -880,11 +884,6 @@ abs=1896  delta=456  note_on note=71 velocity=0
   </thead>
   <tbody>
     <tr>
-      <td>CC7</td>
-      <td>Volume</td>
-      <td>트랙 전체의 음량</td>
-    </tr>
-    <tr>
       <td>CC11</td>
       <td>Expression</td>
       <td>연주 중 음량의 변화 (셈여림 표현)</td>
@@ -903,9 +902,38 @@ abs=1896  delta=456  note_on note=71 velocity=0
 
 <h2 id="문제의-cc11expression에-대한-자세한-이야기">문제의 CC11(Expression)에 대한 자세한 이야기</h2>
 
-<p>CC7(Volume)과 CC11(Expression)은 둘 다 음량을 조절하지만 용도가 다르다. <strong>CC7은 믹싱할 때 트랙 전체의 기본 음량을 맞추는 용도</strong>이고, <strong>CC11은 연주 중에 음량을 움직여 셈여림을 표현하는 용도</strong>다. CC11은 CC7로 정한 음량 안에서 비율로 작동하기 때문에, CC11을 아무리 움직여도 믹싱 때 맞춰 둔 전체 음량 밸런스는 깨지지 않는다.</p>
+<p>CC11은 <strong>연주 중에 음량을 움직여 셈여림을 표현하는 값</strong>이다. 소리 크기에 관여한다는 점에서 velocity와 헷갈리기 쉬운데, 전자피아노를 연주한다고 생각하면 쉽다. 건반을 얼마나 세게 누르는지가 velocity라면, 건반을 누른 상태에서 음량 조절 손잡이를 돌리는 것은 CC11과 비슷하다.</p>
 
-<p>문제는 가상악기마다 셈여림을 어떤 데이터로 받아들이는지가 다르다는 점이다. 많은 가상악기는 velocity만으로 소리 크기를 정하지만, 오케스트라 계열 가상악기 중 일부는 velocity를 음의 첫 타격 세기 정도로만 쓰고, 이어지는 소리의 크기는 CC11 같은 CC 데이터로 조절한다. 이런 악기에 velocity만 있고 CC11이 비어 있는 미디 파일을 넣으면, 악보에 <em>p</em>(피아노: 여리게)와 <em>f</em>(포르테: 세게)를 아무리 적어 놓아도 소리 크기가 거의 변하지 않는다.</p>
+<p>건반을 누른 순간의 세기는 나중에 바꿀 수 없지만, 음량 조절 손잡이는 연주 도중에도 움직일 수 있다.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>Velocity</th>
+      <th>CC11</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>정해지는 시점</td>
+      <td>음이 시작되는 순간 한 번</td>
+      <td>연주 도중 언제든</td>
+    </tr>
+    <tr>
+      <td>적용 대상</td>
+      <td>음 하나</td>
+      <td>채널 전체</td>
+    </tr>
+    <tr>
+      <td>비유</td>
+      <td>건반을 누르는 세기</td>
+      <td>음량 조절 손잡이</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>문제는 가상악기마다 셈여림을 어떤 데이터로 받아들이는지가 다르다는 점이다. 많은 가상악기는 velocity만으로 소리 크기를 정하지만, 오케스트라 계열 가상악기 중 일부는 velocity를 음의 첫 타격 세기 정도로만 쓰고, 이어지는 소리의 크기는 CC11 같은 CC 데이터로 조절한다. 이런 악기에 CC11이 비어 있는 미디 파일을 넣으면, 악보에 <em>p</em>(피아노: 여리게)와 <em>f</em>(포르테: 세게)를 아무리 적어 놓아도 소리 크기가 거의 변하지 않는다.</p>
 
 <p>실제로 내가 사용하는 두 가상악기도 CC11에 반응한다.</p>
 
@@ -940,83 +968,11 @@ abs=1896  delta=456  note_on note=71 velocity=0
 
 <p><br /></p>
 
-<p>뮤즈스코어에서 위 그림처럼 서스테인 페달 여러 개를 <strong>간격 없이</strong> 이어 붙이더라도, 뮤즈스코어는 각 페달 구간을 하나로 합치지 않고 따로 유지한다. 예를 들어 서스테인 페달 구간 5개를 간격 없이 이어 붙이면, 미디 데이터는 아래와 같이 표현된다.</p>
+<p>뮤즈스코어에서 위 그림처럼 서스테인 페달 여러 개를 <strong>간격 없이</strong> 이어 붙이더라도, 뮤즈스코어는 각 페달 구간을 하나로 합치지 않고 따로 유지한다. 예를 들어 서스테인 페달 구간 5개를 간격 없이 이어 붙이면, 미디 데이터는 아래 그림의 윗줄처럼 표현된다.</p>
 
-<table>
-  <thead>
-    <tr>
-      <th>구간</th>
-      <th>페달 밟음 여부 (On/Off)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>1</td>
-      <td>On</td>
-    </tr>
-    <tr>
-      <td>2</td>
-      <td>Off</td>
-    </tr>
-    <tr>
-      <td>2</td>
-      <td>On</td>
-    </tr>
-    <tr>
-      <td>3</td>
-      <td>Off</td>
-    </tr>
-    <tr>
-      <td>3</td>
-      <td>On</td>
-    </tr>
-    <tr>
-      <td>4</td>
-      <td>Off</td>
-    </tr>
-    <tr>
-      <td>4</td>
-      <td>On</td>
-    </tr>
-    <tr>
-      <td>5</td>
-      <td>Off</td>
-    </tr>
-    <tr>
-      <td>5</td>
-      <td>On</td>
-    </tr>
-    <tr>
-      <td>6</td>
-      <td>Off</td>
-    </tr>
-  </tbody>
-</table>
+<p><img src="/assets/img/20261221/11.png" alt="" /></p>
 
-<p><br /></p>
-
-<p>즉, 악보상으로는 이어 붙어 있어도 실제 연주에서는 이전 구간에서 페달을 뗐다가 다시 밟는 상황이기 때문에 On과 Off로 나뉜다. 그러나 FL Studio는 페달 사이에 간격이 없으면 On/Off 여부와 상관없이 전부 하나로 붙여서 해석하기 때문에, 아래와 같은 결과가 나타난다.</p>
-
-<p><br /></p>
-
-<table>
-  <thead>
-    <tr>
-      <th>구간</th>
-      <th>페달 밟음 여부 (On/Off)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>1</td>
-      <td>On</td>
-    </tr>
-    <tr>
-      <td>6</td>
-      <td>Off</td>
-    </tr>
-  </tbody>
-</table>
+<p>즉, 악보상으로는 이어 붙어 있어도 실제 연주에서는 이전 구간에서 페달을 뗐다가 다시 밟는 상황이기 때문에 On과 Off로 나뉜다. 그러나 FL Studio는 페달 사이에 간격이 없으면 On/Off 여부와 상관없이 전부 하나로 붙여서 해석하기 때문에, 그림의 아랫줄과 같은 결과가 나타난다.</p>
 
 <p><br /></p>
 
@@ -1026,40 +982,11 @@ abs=1896  delta=456  note_on note=71 velocity=0
 
 <p>몇 달간 이런 반복 작업에 지쳐, 결국 <a href="https://github.com/recoma96/pcfl">파이썬으로 자동화 알고리즘을 만들기로 결심했다.</a> 원리는 생각보다 간단했다. <strong>그냥 두 페달 데이터 사이에 간격을 띄우면 됐다.</strong></p>
 
-<table>
-  <thead>
-    <tr>
-      <th>구간</th>
-      <th>데이터</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>1</td>
-      <td>페달 On</td>
-    </tr>
-    <tr>
-      <td>1.97</td>
-      <td>페달 Off</td>
-    </tr>
-    <tr>
-      <td><strong>1.98</strong></td>
-      <td><strong>공백</strong></td>
-    </tr>
-    <tr>
-      <td>2</td>
-      <td>페달 On</td>
-    </tr>
-    <tr>
-      <td>2.97</td>
-      <td>페달 Off</td>
-    </tr>
-    <tr>
-      <td><strong>2.98</strong></td>
-      <td><strong>공백</strong></td>
-    </tr>
-  </tbody>
-</table>
+<p><img src="/assets/img/20261221/12.png" alt="" /></p>
+
+<blockquote>
+  <p>예: 1구간의 페달은 2구간이 시작되기 3틱 전에 떼고, 2구간이 시작될 때 다시 밟는다. 그 사이 3틱이 공백이다.</p>
+</blockquote>
 
 <p><br /></p>
 
@@ -1122,16 +1049,18 @@ CC2 : 846개
 
 <h2 id="해결-아이디어---velocity를-cc11로-복사하기">해결 아이디어 - velocity를 CC11로 복사하기</h2>
 
-<p>아이디어 자체는 단순하다. 미디 파일에 velocity 값은 정상적으로 들어 있으니, <strong>이 값을 CC11에도 그대로 복사</strong>하면 된다. 셈여림 정보는 이미 velocity에 담겨 있기 때문에, CC11만 바라보는 가상악기도 velocity만 바라보는 가상악기도 같은 셈여림으로 연주하게 된다.</p>
+<p>아이디어 자체는 단순하다. 미디 파일에 velocity 값은 정상적으로 들어 있으니, <strong>이 값을 CC11에도 복사</strong>하면 된다. 셈여림 정보는 이미 velocity에 담겨 있기 때문에, CC11만 바라보는 가상악기도 velocity만 바라보는 가상악기도 같은 셈여림으로 연주하게 된다.</p>
 
-<p>복사는 Note On 시점에 한다. 다만 모든 Note On마다 복사하는 게 아니라, <strong>velocity 값이 직전과 달라졌을 때(즉 셈여림이 바뀌었을 때)만</strong> CC11을 기록한다.</p>
+<p>단, 값을 그대로 옮기는 것은 아니다. velocity를 사용자가 정한 CC11 범위에 맞춰 비율대로 바꿔서 넣는다. 또 화음이나 기존 CC11처럼 따로 처리해야 하는 경우도 있다.</p>
+
+<p>복사는 Note On에 맞춰 한다. 다만 모든 Note On마다 복사하는 게 아니라, <strong>velocity 값이 직전과 달라졌을 때(즉 셈여림이 바뀌었을 때)만</strong> CC11을 기록한다.</p>
 
 <table>
   <thead>
     <tr>
       <th>음</th>
       <th>velocity</th>
-      <th>CC11 기록 여부</th>
+      <th>CC11 기록 여부 (범위 0~127일 때)</th>
     </tr>
   </thead>
   <tbody>
@@ -1162,6 +1091,8 @@ CC2 : 846개
     </tr>
   </tbody>
 </table>
+
+<p>CC11은 한 번 설정하면 같은 채널에서 새로운 값이 들어올 때까지 이전 값이 유지된다. 그래서 위 표의 2, 3번 음은 CC11을 따로 기록하지 않아도 1번 음에서 기록한 64로 연주된다.</p>
 
 <p><br /></p>
 
@@ -1212,7 +1143,7 @@ CC2 : 846개
   <source src="/assets/img/20261221/6.mp4" type="video/mp4" />
 </video>
 
-<p>화면 위쪽의 막대들이 음표이고, 아래쪽은 velocity나 CC11 같은 값을 시간에 따른 그래프로 보여 주는 영역이다.</p>
+<p>이 화면은 두 데이터를 같은 시간축에 놓고 본 것이다. 맨 아래 색 막대의 높이가 바뀌는 곳에서 가운데 CC11 선도 계단처럼 바뀌는지 보면 된다. 아래 영상은 이 작업을 손으로 할 때와 자동으로 할 때의 차이를 보여 준다.</p>
 
 <ul>
   <li><strong>Before</strong>: velocity 그래프에서 세기가 바뀌는 지점을 눈으로 찾은 뒤, 멀리 떨어진 CC11 탭으로 옮겨 같은 값을 손으로 찍는다. 셈여림이 바뀌는 시점과 정확히 맞아야 하기 때문에, 시간 눈금자를 보면서 위치를 세밀하게 맞춰야 한다. 그리고 이 과정을 셈여림이 바뀔 때마다 반복한다.</li>
